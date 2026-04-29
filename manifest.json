@@ -1,0 +1,29 @@
+{
+  "name": "IronTracker — Préparation Ironman",
+  "short_name": "IronTracker",
+  "description": "Application de préparation au triathlon Ironman avec carnet d'entraînement, nutrition adaptative et suivi de progression.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090910",
+  "theme_color": "#f97316",
+  "lang": "fr",
+  "icons": [
+    "icons": [
+  {
+    "src": "icon-192.svg",
+    "sizes": "any",
+    "type": "image/svg+xml",
+    "purpose": "any"
+  },
+  {
+    "src": "icon-192.svg",
+    "sizes": "any",
+    "type": "image/svg+xml",
+    "purpose": "any"
+  }
+]
+  ],
+  "categories": ["fitness", "health", "lifestyle"]
+}
