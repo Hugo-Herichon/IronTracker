@@ -1706,6 +1706,7 @@ function ecouterFirestore() {
 }
 
 // ---------- Hook : appelé à chaque login/logout ----------
+
 auth.onAuthStateChanged(function(user) {
   currentUser = user;
   afficherUtilisateur(user);
@@ -1714,14 +1715,35 @@ auth.onAuthStateChanged(function(user) {
     console.log('🔐 Auth état : connecté', user.email);
     setSyncStatus('syncing', 'Synchronisation...');
     ecouterFirestore();
+    cacherEcranBienvenue();
   } else {
     console.log('🔓 Auth état : déconnecté');
     if (unsubscribeSnapshot) {
       unsubscribeSnapshot();
       unsubscribeSnapshot = null;
     }
+    // Si l'utilisateur n'a jamais choisi "skip", on lui montre l'écran
+    if (!localStorage.getItem('irontracker_skip_auth')) {
+      afficherEcranBienvenue();
+    }
   }
 });
+
+// ---------- Écran de bienvenue ----------
+function afficherEcranBienvenue() {
+  var screen = document.getElementById('welcome-screen');
+  if (screen) screen.classList.remove('hidden');
+}
+
+function cacherEcranBienvenue() {
+  var screen = document.getElementById('welcome-screen');
+  if (screen) screen.classList.add('hidden');
+}
+
+function continuerSansCompte() {
+  localStorage.setItem('irontracker_skip_auth', '1');
+  cacherEcranBienvenue();
+}
 
 // ---------- Wrapper pour sauvegarderEtat() : sync auto ----------
 var sauvegarderEtatOriginal = sauvegarderEtat;
@@ -2209,3 +2231,5 @@ function redimensionnerAvatar() {
 
 document.getElementById('btn-login-google').addEventListener('click', connecterGoogle);
 document.getElementById('btn-logout').addEventListener('click', deconnecter);
+document.getElementById('welcome-btn-google').addEventListener('click', connecterGoogle);
+document.getElementById('welcome-btn-skip').addEventListener('click', continuerSansCompte);
