@@ -10,20 +10,12 @@
   "theme_color": "#f97316",
   "lang": "fr",
   "icons": [
-    "icons": [
-  {
-    "src": "icon-192.svg",
-    "sizes": "any",
-    "type": "image/svg+xml",
-    "purpose": "any"
-  },
-  {
-    "src": "icon-192.svg",
-    "sizes": "any",
-    "type": "image/svg+xml",
-    "purpose": "any"
-  }
-]
+    {
+      "src": "icon-192.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ],
   "categories": ["fitness", "health", "lifestyle"]
 }

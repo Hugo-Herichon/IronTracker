@@ -1,204 +1,243 @@
 <!DOCTYPE html>
 <html lang="fr">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <!-- PWA -->
-  <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#f97316" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="IronTracker" />
-  <link rel="apple-touch-icon" href="icon-192.png" />
-  <title>IronTracker</title>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#f97316" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="IronTracker" />
+    <link rel="apple-touch-icon" href="icon-192.svg" />
+    <title>IronTracker</title>
+    <link rel="icon" type="image/svg+xml" href="icon-192.svg" />
 
-  <!-- Bibliothèque Chart.js (graphique du poids) -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <!-- Bibliothèque Three.js (avatar 3D) -->
-  <script src="https://unpkg.com/three@0.149.0/build/three.min.js"></script>
-  <script src="OrbitControls.js"></script>
+    <!-- Bibliothèque Chart.js (graphique du poids) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Bibliothèque Three.js (avatar 3D) -->
+    <script src="https://unpkg.com/three@0.149.0/build/three.min.js"></script>
+    <script src="OrbitControls.js"></script>
+    <!-- Firebase v10 (compat mode pour syntaxe simple) -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 
-  <!-- Notre feuille de styles -->
-  <link rel="stylesheet" href="style.css" />
-</head>
-<body>
+    <!-- Notre feuille de styles -->
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
 
-  <!-- ================== HEADER ================== -->
-  <header class="app-header">
-    <span class="app-name">⬡ IronTracker</span>
-    <span class="race-badge" id="race-badge">🏁 J-—</span>
-    <div class="xp-header">
-      <div class="xp-header-fill" id="xp-header-fill"></div>
-    </div>
-  </header>
-  <!-- ================== CONTENU ================== -->
-  <main class="app-main">
-
-    <section id="section-avatar" class="app-section active">
-      <div class="dashboard-header">
-        <h2 class="section-title">Mon Tableau de bord</h2>
-        <button class="btn-edit-dashboard" id="btn-edit-dashboard">
-          <span>✏️</span> <span id="btn-edit-label">Éditer</span>
-        </button>
+    <!-- ================== HEADER ================== -->
+    <header class="app-header">
+      <span class="app-name">⬡ IronTracker</span>
+      <span class="race-badge" id="race-badge">🏁 J-—</span>
+      <div class="xp-header">
+        <div class="xp-header-fill" id="xp-header-fill"></div>
       </div>
+    </header>
+    <!-- ================== CONTENU ================== -->
+    <main class="app-main">
 
-      <div class="dashboard-grid" id="dashboard-grid"></div>
+      <section id="section-avatar" class="app-section active">
+        <div class="dashboard-header">
+          <h2 class="section-title">Mon Tableau de bord</h2>
+          <button class="btn-edit-dashboard" id="btn-edit-dashboard">
+            <span>✏️</span> <span id="btn-edit-label">Éditer</span>
+          </button>
+        </div>
 
-  <!-- Sauvegarde / restauration -->
-      <div style="margin-top:24px;">
-        <h3 style="font-size:14px; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:12px;">
-      Sauvegarde
-        </h3>
-        <p class="section-hint" style="font-size:13px; margin-bottom:12px;">
-      Tes données sont stockées dans le navigateur. Exporte-les régulièrement pour les protéger.
+        <div class="dashboard-grid" id="dashboard-grid"></div>
+
+        <!-- Connexion Firebase -->
+        <div class="auth-section" id="auth-section">
+          <div class="auth-disconnected" id="auth-disconnected">
+            <div class="auth-info">
+              <h3 class="auth-title">🔄 Sync multi-appareils</h3>
+              <p class="auth-desc">
+                Connecte-toi pour synchroniser tes données entre ton téléphone, ton PC et tous tes appareils.
+              </p>
+            </div>
+            <button class="btn-google" id="btn-login-google">
+              <svg width="18" height="18" viewBox="0 0 18 18">
+                <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"/>
+                <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/>
+                <path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"/>
+                <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/>
+              </svg>
+              <span>Continuer avec Google</span>
+            </button>
+          </div>
+
+          <div class="auth-connected" id="auth-connected" style="display:none;">
+            <img class="auth-avatar" id="auth-avatar" src="" alt="" />
+            <div class="auth-user">
+              <div class="auth-name" id="auth-name">—</div>
+              <div class="auth-status" id="auth-status">
+                <span class="auth-dot"></span>
+                <span id="auth-status-text">Synchronisé</span>
+              </div>
+            </div>
+            <button class="btn-logout" id="btn-logout">Déconnexion</button>
+          </div>
+        </div>
+
+        <!-- Sauvegarde / restauration -->
+        <div style="margin-top:24px;">
+          <h3 style="font-size:14px; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:12px;">
+            Sauvegarde
+          </h3>
+          <p class="section-hint" style="font-size:13px; margin-bottom:12px;">
+            Tes données sont stockées dans le navigateur. Exporte-les régulièrement pour les protéger.
+          </p>
+          <div class="modal-actions">
+            <button class="btn-ghost" id="btn-export">📥 Exporter</button>
+            <button class="btn-ghost" id="btn-import">📤 Importer</button>
+          </div>
+          <input type="file" id="file-import" accept=".json" style="display:none;" />
+        </div>
+      </section>
+
+      <!-- SECTION : PLANNING -->
+      <section id="section-planner" class="app-section">
+        <div class="dashboard-header">
+          <h2 class="section-title">Planning Semaine</h2>
+          <button class="btn-edit-dashboard" id="btn-new-week">
+            <span>🔄</span> <span>Nouvelle semaine</span>
+          </button>
+        </div>
+        <div class="week-grid" id="week-grid"></div>
+
+        <div id="historique-semaines" style="margin-top:32px;"></div>
+      </section>
+
+      <!-- SECTION : NUTRITION -->
+      <section id="section-nutrition" class="app-section">
+        <div class="nutri-header">
+          <h2 class="section-title">Nutrition du Jour</h2>
+          <div id="nutri-status-badge" class="day-status">--</div>
+        </div>
+
+        <p class="section-hint" id="nutri-hint">
+          Sélectionne tes aliments pour tes jours d'entraînement (ON) et tes jours de repos (OFF).
         </p>
-        <div class="modal-actions">
-          <button class="btn-ghost" id="btn-export">📥 Exporter</button>
-          <button class="btn-ghost" id="btn-import">📤 Importer</button>
+
+        <div id="nutri-display" class="nutri-grid"></div>
+
+        <div class="nutri-actions">
+          <button class="btn-ghost" onclick="ouvrirModalNutrition('ON')">✏️ Plan ON</button>
+          <button class="btn-ghost" onclick="ouvrirModalNutrition('OFF')">✏️ Plan OFF</button>
         </div>
-        <input type="file" id="file-import" accept=".json" style="display:none;" />
-      </div>
-    </section>
+      </section>
 
-    <!-- SECTION : PLANNING -->
-    <section id="section-planner" class="app-section">
-      <div class="dashboard-header">
-        <h2 class="section-title">Planning Semaine</h2>
-        <button class="btn-edit-dashboard" id="btn-new-week">
-          <span>🔄</span> <span>Nouvelle semaine</span>
-        </button>
-      </div>
-      <div class="week-grid" id="week-grid"></div>
+      <!-- SECTION : SUIVI -->
+      <section id="section-tracking" class="app-section">
+        <h2 class="section-title">Suivi</h2>
 
-      <div id="historique-semaines" style="margin-top:32px;"></div>
-    </section>
-
-    <!-- SECTION : NUTRITION -->
-    <section id="section-nutrition" class="app-section">
-      <div class="nutri-header">
-        <h2 class="section-title">Nutrition du Jour</h2>
-        <div id="nutri-status-badge" class="day-status">--</div>
-      </div>
-
-      <p class="section-hint" id="nutri-hint">
-        Sélectionne tes aliments pour tes jours d'entraînement (ON) et tes jours de repos (OFF).
-      </p>
-
-      <div id="nutri-display" class="nutri-grid"></div>
-
-      <div class="nutri-actions">
-        <button class="btn-ghost" onclick="ouvrirModalNutrition('ON')">✏️ Plan ON</button>
-        <button class="btn-ghost" onclick="ouvrirModalNutrition('OFF')">✏️ Plan OFF</button>
-      </div>
-    </section>
-
-    <!-- SECTION : SUIVI -->
-    <section id="section-tracking" class="app-section">
-      <h2 class="section-title">Suivi</h2>
-
-      <!-- Compte à rebours course -->
-      <div class="countdown-card">
-        <span class="countdown-label">Compte à rebours</span>
-        <span class="countdown-race-name" id="cd-race-name">— Aucune course définie —</span>
-        <div class="countdown-display" id="cd-display" style="display:none;">
-          <div class="countdown-unit">
-            <span class="countdown-value" id="cd-days">0</span>
-            <span class="countdown-name">jours</span>
+        <!-- Compte à rebours course -->
+        <div class="countdown-card">
+          <span class="countdown-label">Compte à rebours</span>
+          <span class="countdown-race-name" id="cd-race-name">— Aucune course définie —</span>
+          <div class="countdown-display" id="cd-display" style="display:none;">
+            <div class="countdown-unit">
+              <span class="countdown-value" id="cd-days">0</span>
+              <span class="countdown-name">jours</span>
+            </div>
+            <div class="countdown-unit">
+              <span class="countdown-value" id="cd-hours">0</span>
+              <span class="countdown-name">h</span>
+            </div>
+            <div class="countdown-unit">
+              <span class="countdown-value" id="cd-mins">0</span>
+              <span class="countdown-name">min</span>
+            </div>
+            <div class="countdown-unit">
+              <span class="countdown-value" id="cd-secs">0</span>
+              <span class="countdown-name">sec</span>
+            </div>
           </div>
-          <div class="countdown-unit">
-            <span class="countdown-value" id="cd-hours">0</span>
-            <span class="countdown-name">h</span>
-          </div>
-          <div class="countdown-unit">
-            <span class="countdown-value" id="cd-mins">0</span>
-            <span class="countdown-name">min</span>
-          </div>
-          <div class="countdown-unit">
-            <span class="countdown-value" id="cd-secs">0</span>
-            <span class="countdown-name">sec</span>
+          <p class="countdown-empty" id="cd-empty">Définis ta course pour voir le countdown</p>
+          <div class="modal-actions">
+            <button class="btn-primary" id="btn-set-race">🏁 Définir ma course</button>
           </div>
         </div>
-        <p class="countdown-empty" id="cd-empty">Définis ta course pour voir le countdown</p>
-        <div class="modal-actions">
-          <button class="btn-primary" id="btn-set-race">🏁 Définir ma course</button>
+
+        <!-- Stats poids -->
+        <div class="weight-stats">
+          <div class="weight-stat-card">
+            <span class="weight-stat-value" id="ws-current">—</span>
+            <span class="weight-stat-label">Actuel (kg)</span>
+          </div>
+          <div class="weight-stat-card">
+            <span class="weight-stat-value" id="ws-delta">—</span>
+            <span class="weight-stat-label">Variation</span>
+          </div>
+          <div class="weight-stat-card">
+            <span class="weight-stat-value" id="ws-trend">—</span>
+            <span class="weight-stat-label">Tendance 7j</span>
+          </div>
         </div>
+
+        <!-- Graphique poids -->
+        <div class="chart-card">
+          <canvas id="chart-weight"></canvas>
+          <div class="chart-empty" id="chart-empty">
+            Ajoute au moins 2 mesures<br>pour voir ton graphique
+          </div>
+        </div>
+
+        <!-- Liste des mesures -->
+        <div class="weight-list-header">
+          <span class="weight-list-title">Historique</span>
+          <button class="btn-add-weight" id="btn-add-weight">+ Ajouter</button>
+        </div>
+
+        <div class="weight-list" id="weight-list"></div>
+      </section>
+
+    </main>
+
+    <!-- ================== NAVIGATION ================== -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-target="avatar">
+        <span class="nav-icon">🧬</span><span class="nav-label">Avatar</span>
+      </button>
+      <button class="nav-btn" data-target="planner">
+        <span class="nav-icon">📅</span><span class="nav-label">Planning</span>
+      </button>
+      <button class="nav-btn" data-target="nutrition">
+        <span class="nav-icon">🥗</span><span class="nav-label">Nutrition</span>
+      </button>
+      <button class="nav-btn" data-target="tracking">
+        <span class="nav-icon">📊</span><span class="nav-label">Suivi</span>
+      </button>
+    </nav>
+
+    <!-- Notre logique applicative -->
+    <!-- Animation level-up -->
+    <div class="levelup-overlay" id="levelup-overlay">
+      <div class="levelup-content">
+        <div class="levelup-title">🎉 Level Up</div>
+        <div class="levelup-number" id="levelup-number">2</div>
+        <div class="levelup-msg" id="levelup-msg">Tu as atteint le niveau 2 !</div>
+        <button class="levelup-close" id="levelup-close">Continuer</button>
       </div>
-
-      <!-- Stats poids -->
-      <div class="weight-stats">
-        <div class="weight-stat-card">
-          <span class="weight-stat-value" id="ws-current">—</span>
-          <span class="weight-stat-label">Actuel (kg)</span>
-        </div>
-        <div class="weight-stat-card">
-          <span class="weight-stat-value" id="ws-delta">—</span>
-          <span class="weight-stat-label">Variation</span>
-        </div>
-        <div class="weight-stat-card">
-          <span class="weight-stat-value" id="ws-trend">—</span>
-          <span class="weight-stat-label">Tendance 7j</span>
-        </div>
-      </div>
-
-      <!-- Graphique poids -->
-      <div class="chart-card">
-        <canvas id="chart-weight"></canvas>
-        <div class="chart-empty" id="chart-empty">
-          Ajoute au moins 2 mesures<br>pour voir ton graphique
-        </div>
-      </div>
-
-      <!-- Liste des mesures -->
-      <div class="weight-list-header">
-        <span class="weight-list-title">Historique</span>
-        <button class="btn-add-weight" id="btn-add-weight">+ Ajouter</button>
-      </div>
-
-      <div class="weight-list" id="weight-list"></div>
-    </section>
-
-  </main>
-
-  <!-- ================== NAVIGATION ================== -->
-  <nav class="bottom-nav">
-    <button class="nav-btn active" data-target="avatar">
-      <span class="nav-icon">🧬</span><span class="nav-label">Avatar</span>
-    </button>
-    <button class="nav-btn" data-target="planner">
-      <span class="nav-icon">📅</span><span class="nav-label">Planning</span>
-    </button>
-    <button class="nav-btn" data-target="nutrition">
-      <span class="nav-icon">🥗</span><span class="nav-label">Nutrition</span>
-    </button>
-    <button class="nav-btn" data-target="tracking">
-      <span class="nav-icon">📊</span><span class="nav-label">Suivi</span>
-    </button>
-  </nav>
-
-  <!-- Notre logique applicative -->
-  <!-- Animation level-up -->
-  <div class="levelup-overlay" id="levelup-overlay">
-    <div class="levelup-content">
-      <div class="levelup-title">🎉 Level Up</div>
-      <div class="levelup-number" id="levelup-number">2</div>
-      <div class="levelup-msg" id="levelup-msg">Tu as atteint le niveau 2 !</div>
-      <button class="levelup-close" id="levelup-close">Continuer</button>
     </div>
-  </div>
-  <script src="app.js"></script>
-  <script>
-    if ('serviceWorker' in navigator) {
-        window.addEventListener('load', function() {
-            navigator.serviceWorker.register('sw.js')
-                .then(function(reg) {
-                    console.log('✅ Service Worker enregistré');
-                })
-                .catch(function(err) {
-                    console.log('⚠️ Service Worker échec', err);
-                });
-        });
-    }
-  </script>
+    <script src="firebase-config.js"></script>
+    <script src="app.js"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+          window.addEventListener('load', function() {
+              navigator.serviceWorker.register('sw.js')
+                  .then(function(reg) {
+                      console.log('✅ Service Worker enregistré');
+                  })
+                  .catch(function(err) {
+                      console.log('⚠️ Service Worker échec', err);
+                  });
+          });
+      }
+    </script>
 
-</body>
+  </body>
 </html>

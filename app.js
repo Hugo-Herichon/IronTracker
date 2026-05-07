@@ -1322,6 +1322,17 @@ function rendreDashboard() {
   if (dashboardEditing) brancherDragDrop();
 }
 
+// Rafraîchir uniquement les widgets qui ont une fonction refresh()
+function rafraichirDashboard() {
+  var grid = document.getElementById('dashboard-grid');
+  if (!grid) return;
+  grid.querySelectorAll('.widget').forEach(function(el) {
+    var id = el.dataset.widgetId;
+    var def = WIDGETS[id];
+    if (def && def.refresh) def.refresh(el);
+  });
+}
+
 // Toggle mode édition
 function toggleEditDashboard() {
   dashboardEditing = !dashboardEditing;
@@ -1538,6 +1549,194 @@ function rendreHistoriqueSemaines() {
 
   container.innerHTML = html;
 }
+
+// ===========================================================
+// FIREBASE — Authentification & Sync
+// ===========================================================
+
+var currentUser = null;
+var unsubscribeSnapshot = null;     // pour stopper l'écoute Firestore quand on se déconnecte
+var skipNextLocalSave = false;       // évite les boucles de sync (cloud → local → cloud → ...)
+var syncStatus = 'disconnected';     // 'disconnected' | 'syncing' | 'synced' | 'error'
+
+// ---------- Connexion Google ----------
+function connecterGoogle() {
+  var provider = new firebase.auth.GoogleAuthProvider();
+  setSyncStatus('syncing', 'Connexion...');
+
+  auth.signInWithPopup(provider)
+    .then(function(result) {
+      console.log('✅ Connecté :', result.user.email);
+      // onAuthStateChanged va prendre le relais automatiquement
+    })
+    .catch(function(err) {
+      console.error('❌ Erreur connexion :', err);
+      setSyncStatus('error', 'Erreur de connexion');
+      alert('Erreur de connexion : ' + err.message);
+    });
+}
+
+// ---------- Déconnexion ----------
+function deconnecter() {
+  if (!confirm('Te déconnecter ? Tes données restent sur cet appareil.')) return;
+  auth.signOut().then(function() {
+    console.log('👋 Déconnecté');
+  });
+}
+
+// ---------- Mise à jour UI selon l'état ----------
+function setSyncStatus(status, text) {
+  syncStatus = status;
+  var el = document.getElementById('auth-status');
+  if (!el) return;
+  el.className = 'auth-status' + (status === 'syncing' ? ' syncing' : '') + (status === 'error' ? ' error' : '');
+  document.getElementById('auth-status-text').textContent = text || 'Synchronisé';
+}
+
+function afficherUtilisateur(user) {
+  if (user) {
+    document.getElementById('auth-disconnected').style.display = 'none';
+    document.getElementById('auth-connected').style.display = 'flex';
+    document.getElementById('auth-name').textContent = user.displayName || user.email;
+    document.getElementById('auth-avatar').src = user.photoURL || '';
+    document.getElementById('auth-avatar').alt = user.displayName || '';
+  } else {
+    document.getElementById('auth-disconnected').style.display = 'block';
+    document.getElementById('auth-connected').style.display = 'none';
+  }
+}
+
+// ---------- Fusion des données local ↔ cloud ----------
+// Stratégie simple : "le plus récemment modifié gagne"
+// Champ state.lastModified (timestamp en ms) servant de référence
+function fusionnerStates(local, cloud) {
+  var localTime = local.lastModified || 0;
+  var cloudTime = cloud.lastModified || 0;
+
+  if (cloudTime > localTime) {
+    console.log('☁️ Cloud plus récent, on prend le cloud');
+    return cloud;
+  } else {
+    console.log('💻 Local plus récent (ou égal), on garde le local');
+    return local;
+  }
+}
+
+// ---------- Téléverser le state local vers Firestore ----------
+// ---------- Téléverser le state local vers Firestore ----------
+function uploadVersFirestore() {
+  if (!currentUser) return;
+  setSyncStatus('syncing', 'Sync en cours...');
+
+  state.lastModified = Date.now();
+  // Sauvegarde directe en localStorage SANS passer par le wrapper (évite la boucle)
+  localStorage.setItem('irontracker_v3', JSON.stringify(state));
+
+  db.collection('users').doc(currentUser.uid).set(state)
+    .then(function() {
+      setSyncStatus('synced', 'Synchronisé');
+      console.log('☁️ Upload réussi');
+    })
+    .catch(function(err) {
+      console.error('❌ Upload échoué :', err);
+      setSyncStatus('error', 'Erreur de sync');
+    });
+}
+
+// Version "debounced" — évite de spammer Firestore
+var uploadTimer = null;
+function planifierUpload() {
+  if (!currentUser) return;
+  clearTimeout(uploadTimer);
+  uploadTimer = setTimeout(uploadVersFirestore, 1000);
+}
+
+// ---------- Écoute en temps réel des changements distants ----------
+function ecouterFirestore() {
+  if (unsubscribeSnapshot) unsubscribeSnapshot();
+
+  unsubscribeSnapshot = db.collection('users').doc(currentUser.uid)
+    .onSnapshot({ includeMetadataChanges: false }, function(doc) {
+      // Ignore les snapshots qui viennent de NOTRE PROPRE écriture
+      // (hasPendingWrites = true tant que l'écriture n'a pas été confirmée)
+      if (doc.metadata.hasPendingWrites) {
+        return;
+      }
+
+      if (!doc.exists) {
+        console.log('☁️ Premier login, upload du local vers le cloud');
+        uploadVersFirestore();
+        return;
+      }
+
+      var cloudState = doc.data();
+      var localTime = state.lastModified || 0;
+      var cloudTime = cloudState.lastModified || 0;
+
+      // Si l'écart est petit (< 2s), c'est probablement notre propre upload qui revient
+      if (Math.abs(cloudTime - localTime) < 2000) {
+        setSyncStatus('synced', 'Synchronisé');
+        return;
+      }
+
+      if (cloudTime > localTime) {
+        console.log('☁️ Cloud plus récent, mise à jour locale');
+        skipNextLocalSave = true;
+
+        Object.keys(state).forEach(function(k) { delete state[k]; });
+        Object.keys(cloudState).forEach(function(k) { state[k] = cloudState[k]; });
+        sauvegarderEtat();
+
+        rendreSemainier();
+        rafraichirStats();
+        rendreNutrition();
+        rafraichirCountdown();
+        rendreSuiviPoids();
+        rendreDashboard();
+        rendreHistoriqueSemaines();
+
+        setSyncStatus('synced', 'Synchronisé');
+      } else {
+        setSyncStatus('synced', 'Synchronisé');
+      }
+    }, function(err) {
+      console.error('❌ Snapshot error :', err);
+      setSyncStatus('error', 'Erreur de sync');
+    });
+}
+
+// ---------- Hook : appelé à chaque login/logout ----------
+auth.onAuthStateChanged(function(user) {
+  currentUser = user;
+  afficherUtilisateur(user);
+
+  if (user) {
+    console.log('🔐 Auth état : connecté', user.email);
+    setSyncStatus('syncing', 'Synchronisation...');
+    ecouterFirestore();
+  } else {
+    console.log('🔓 Auth état : déconnecté');
+    if (unsubscribeSnapshot) {
+      unsubscribeSnapshot();
+      unsubscribeSnapshot = null;
+    }
+  }
+});
+
+// ---------- Wrapper pour sauvegarderEtat() : sync auto ----------
+var sauvegarderEtatOriginal = sauvegarderEtat;
+sauvegarderEtat = function() {
+  sauvegarderEtatOriginal();
+  if (skipNextLocalSave) {
+    skipNextLocalSave = false;
+    return;
+  }
+  if (currentUser) {
+    state.lastModified = Date.now();
+    localStorage.setItem('irontracker_v3', JSON.stringify(state));
+    planifierUpload();
+  }
+};
 
 // ===========================================================
 // INITIALISATION FINALE
@@ -2007,3 +2206,6 @@ function redimensionnerAvatar() {
 }
 
 // ---------- Initialisation ----------
+
+document.getElementById('btn-login-google').addEventListener('click', connecterGoogle);
+document.getElementById('btn-logout').addEventListener('click', deconnecter);

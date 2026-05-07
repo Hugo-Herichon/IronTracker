@@ -1088,3 +1088,127 @@ o -webkit-background-clip: text; background-clip: text;
   font-weight: 700;
   color: var(--accent-orange);
 }
+
+/* ============ AUTH FIREBASE ============ */
+.auth-section {
+  margin-top: 24px;
+  margin-bottom: 16px;
+}
+
+.auth-disconnected {
+  background: linear-gradient(135deg, rgba(66,133,244,0.08), rgba(52,168,83,0.08));
+  border: 1px solid rgba(66,133,244,0.2);
+  border-radius: 16px;
+  padding: 20px;
+}
+.auth-info {
+  margin-bottom: 16px;
+}
+.auth-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+.auth-desc {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.btn-google {
+  width: 100%;
+  background: #fff;
+  color: #1a1a24;
+  border: none;
+  border-radius: 99px;
+  padding: 12px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: opacity 0.2s, transform 0.1s;
+  font-family: inherit;
+}
+.btn-google:hover { opacity: 0.95; }
+.btn-google:active { transform: scale(0.98); }
+.btn-google:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.auth-connected {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.auth-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid rgba(34,197,94,0.4);
+  flex-shrink: 0;
+}
+.auth-user {
+  flex: 1;
+  min-width: 0;
+}
+.auth-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.auth-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+.auth-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 6px #22c55e;
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+.auth-status.syncing .auth-dot {
+  background: var(--accent-orange);
+  box-shadow: 0 0 6px var(--accent-orange);
+}
+.auth-status.error .auth-dot {
+  background: #ef4444;
+  box-shadow: 0 0 6px #ef4444;
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.4; }
+}
+.btn-logout {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.2s, color 0.2s;
+}
+.btn-logout:hover {
+  border-color: #ef4444;
+  color: #ef4444;
+}
