@@ -14,7 +14,7 @@ var FICHIERS_A_CACHER = [
   './app.js',
   './OrbitControls.js',
   './manifest.json',
-  // Bibliothèques externes (CDN)
+  './icon-192.svg',
   'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js',
   'https://unpkg.com/three@0.149.0/build/three.min.js'
 ];

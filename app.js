@@ -56,8 +56,23 @@ function chargerEtat() {
     semaine: JOURS.map(function(j) { return { jour: j, plan: [], realise: {}, valide: false, xpGagne: 0 }; })
   };
 }
+
 function sauvegarderEtat() { localStorage.setItem('irontracker_v3', JSON.stringify(state)); }
 var state = chargerEtat();
+
+if (state.poids && Array.isArray(state.poids)) {
+  state.poids.forEach(function(p) {
+    p.valeur = Math.round(p.valeur * 100) / 100;
+  });
+  sauvegarderEtat();
+}
+
+// Initialiser l'historique des semaines si absent
+if (!state.historiqueSemaines) {
+  state.historiqueSemaines = [];
+  sauvegarderEtat();
+}
+
 
 function calculerXPSeance(realise) {
   var total = 0;
@@ -82,6 +97,22 @@ function activerOnglet(cible) {
   if (bouton) bouton.classList.add('active');
   if (section) section.classList.add('active');
   localStorage.setItem('irontracker_onglet', cible);
+
+  // Si on revient sur Avatar et que l'avatar 3D doit s'afficher
+  if (cible === 'avatar') {
+    setTimeout(function() {
+      var canvasContainer = document.getElementById('avatar-3d-canvas');
+      // Le canvas doit être attaché au container actuel
+      if (canvasContainer && avatar3D && avatar3D.renderer && avatar3D.renderer.domElement) {
+        if (avatar3D.renderer.domElement.parentNode !== canvasContainer) {
+          canvasContainer.appendChild(avatar3D.renderer.domElement);
+        }
+        if (typeof redimensionnerAvatar === 'function') {
+          redimensionnerAvatar();
+        }
+      }
+    }, 50);
+  }
 }
 
 document.querySelectorAll('.nav-btn').forEach(function(btn) {
@@ -587,8 +618,7 @@ function fermerModalPoids() { document.getElementById('modal-poids').classList.r
 
 function sauverPoids() {
   var date = document.getElementById('poids-date').value;
-  var valeur = parseFloat(document.getElementById('poids-valeur').value);
-
+  var valeur = Math.round(parseFloat(document.getElementById('poids-valeur').value) * 100) / 100;
   if (!date || !valeur || valeur < 30 || valeur > 200) {
     alert('Date et poids valides requis (entre 30 et 200 kg)');
     return;
@@ -740,23 +770,30 @@ function rendreGraphiquePoids() {
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: '#1a1a24',
-          borderColor: 'rgba(255,255,255,0.16)',
-          borderWidth: 1,
-          padding: 10,
-          callbacks: { label: function(ctx) { return ctx.parsed.y.toFixed(1) + ' kg'; } }
+            backgroundColor: '#1a1a24',
+            borderColor: 'rgba(255,255,255,0.16)',
+            borderWidth: 1,
+            padding: 10,
+            callbacks: { label: function(ctx) { return ctx.parsed.y.toFixed(1) + ' kg'; } }
         }
       },
-      scales: {
-        x: {
-          grid: { color: 'rgba(255,255,255,0.05)' },
-          ticks: { color: '#b8b7c4', font: { size: 11 } }
-        },
-        y: {
-          grid: { color: 'rgba(255,255,255,0.05)' },
-          ticks: { color: '#b8b7c4', font: { size: 11 }, callback: function(v) { return v + ' kg'; } }
-        }
+     scales: {
+         x: {
+             grid: { color: 'rgba(255,255,255,0.05)' },
+             ticks: { color: '#b8b7c4', font: { size: 11 } }
+         },
+         y: {
+             grid: { color: 'rgba(255,255,255,0.05)' },
+             ticks: {
+                 color: '#b8b7c4',
+                 font: { size: 11 },
+                 callback: function(v) {
+        // Arrondi à 1 décimale max pour éviter les 104.000000001
+        return (Math.round(v * 10) / 10) + ' kg';
       }
+    }
+  }
+}
     }
   });
 }
@@ -1433,6 +1470,76 @@ function brancherDragDrop() {
 }
 
 // ===========================================================
+// NOUVELLE SEMAINE — archivage
+// ===========================================================
+
+function demarrerNouvelleSemaine() {
+  // Confirmation utilisateur
+  var nbSeances = state.semaine.filter(function(j) { return j.valide; }).length;
+  var xpSemaine = state.semaine.reduce(function(acc, j) { return acc + (j.xpGagne || 0); }, 0);
+
+  var msg = 'Démarrer une nouvelle semaine ?\n\n';
+  msg += 'Semaine actuelle : ' + nbSeances + ' séances validées · ' + xpSemaine + ' XP\n';
+  msg += 'Cette semaine sera archivée et le planning remis à blanc.';
+
+  if (!confirm(msg)) return;
+
+  // Archiver la semaine actuelle si elle a au moins 1 activité planifiée
+  var aDuContenu = state.semaine.some(function(j) { return j.plan.length > 0; });
+
+  if (aDuContenu) {
+    state.historiqueSemaines.push({
+      dateArchivage: new Date().toISOString().slice(0, 10),
+      seances: nbSeances,
+      xpGagne: xpSemaine,
+      details: JSON.parse(JSON.stringify(state.semaine)) // copie profonde
+    });
+  }
+
+  // Réinitialiser la semaine
+  state.semaine = JOURS.map(function(j) {
+    return { jour: j, plan: [], realise: {}, valide: false, xpGagne: 0 };
+  });
+
+  sauvegarderEtat();
+  rendreSemainier();
+  rendreHistoriqueSemaines();
+  rafraichirStats();
+  rendreDashboard();
+
+  alert('✅ Nouvelle semaine démarrée ! L\'ancienne est archivée.');
+}
+
+function rendreHistoriqueSemaines() {
+  var container = document.getElementById('historique-semaines');
+  if (!container) return;
+
+  if (!state.historiqueSemaines || state.historiqueSemaines.length === 0) {
+    container.innerHTML = '';
+    return;
+  }
+
+  // Affichage du plus récent au plus ancien
+  var html = '<div class="historique-titre">Historique (' + state.historiqueSemaines.length + ')</div>';
+
+  state.historiqueSemaines.slice().reverse().forEach(function(s) {
+    var dateAffichee = new Date(s.dateArchivage).toLocaleDateString('fr-FR', {
+      day: '2-digit', month: 'short', year: 'numeric'
+    });
+    html +=
+      '<div class="historique-item">' +
+        '<div class="historique-item-info">' +
+          '<div class="historique-item-date">Semaine du ' + dateAffichee + '</div>' +
+          '<div class="historique-item-stats">' + s.seances + ' séances validées</div>' +
+        '</div>' +
+        '<div class="historique-item-xp">+' + s.xpGagne + ' XP</div>' +
+      '</div>';
+  });
+
+  container.innerHTML = html;
+}
+
+// ===========================================================
 // INITIALISATION FINALE
 // ===========================================================
 creerModalPlan();
@@ -1451,6 +1558,8 @@ rendreDashboard();
 document.getElementById('btn-set-race').addEventListener('click', ouvrirModalCourse);
 document.getElementById('btn-add-weight').addEventListener('click', ouvrirModalPoids);
 document.getElementById('btn-edit-dashboard').addEventListener('click', toggleEditDashboard);
+document.getElementById('btn-new-week').addEventListener('click', demarrerNouvelleSemaine);
+rendreHistoriqueSemaines();
 
 document.getElementById('btn-export').addEventListener('click', exporterDonnees);
 document.getElementById('btn-import').addEventListener('click', function() {
